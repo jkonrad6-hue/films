@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Films vus en 2026</title>
+  <style>
+    :root {
+      --bg:#f5f5f4; --card:#ffffff; --muted:#71717a; --text:#18181b;
+      --line:#e4e4e7; --header:#f4f4f5; --dark:#18181b; --soft:#fafafa;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Arial,sans-serif; background:var(--bg); color:var(--text); }
+    .container { max-width:1340px; margin:0 auto; padding:40px 24px; }
+    .nav { display:flex; gap:10px; margin-bottom:24px; flex-wrap:wrap; }
+    .nav a { text-decoration:none; height:40px; display:inline-flex; align-items:center; border:1px solid var(--line); border-radius:14px; background:var(--card); padding:0 14px; font-size:14px; color:var(--text); }
+    .nav a.active { background:var(--dark); color:white; border-color:var(--dark); }
+    .topbar { display:flex; justify-content:space-between; align-items:flex-end; gap:24px; flex-wrap:wrap; margin-bottom:28px; }
+    .eyebrow { font-size:12px; text-transform:uppercase; letter-spacing:.18em; color:var(--muted); margin-bottom:8px; }
+    h1 { margin:0; font-size:40px; line-height:1.1; }
+    .subtitle { margin-top:12px; max-width:760px; color:var(--muted); font-size:14px; line-height:1.55; }
+    .stats { display:grid; grid-template-columns:repeat(6,minmax(120px,1fr)); gap:12px; }
+    .stat-card, .ranking-card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 16px; }
+    .stat-label { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+    .stat-value { margin-top:6px; font-size:28px; font-weight:700; }
+    .toolbar, .ranking-toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin:18px 0; }
+    .toolbar-left { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .button { height:40px; border:1px solid var(--line); border-radius:14px; background:var(--card); padding:0 14px; font-size:14px; color:var(--text); cursor:pointer; }
+    .button-dark { background:var(--dark); color:white; border-color:var(--dark); }
+    .status { color:var(--muted); font-size:14px; }
+    .ranking-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:18px; }
+    .ranking-panel { display:none; }
+    .ranking-panel.open { display:block; }
+    .ranking-title { font-size:15px; font-weight:600; margin-bottom:14px; }
+    .top-list { display:grid; gap:10px; }
+    .country-row, .film-rank-row { display:grid; grid-template-columns:minmax(180px,260px) 1fr 56px; gap:12px; align-items:center; }
+    .country-name, .film-rank-name { font-size:14px; }
+    .bar-wrap { height:10px; background:var(--soft); border-radius:999px; overflow:hidden; border:1px solid var(--line); }
+    .bar { height:100%; background:var(--dark); border-radius:999px; }
+    .count { text-align:right; font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; }
+    .table-wrap { overflow:hidden; border:1px solid var(--line); border-radius:24px; background:var(--card); }
+    table { width:100%; border-collapse:collapse; }
+    thead th { background:var(--header); color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.06em; text-align:left; padding:16px; border-bottom:1px solid var(--line); white-space:nowrap; }
+    tbody td { padding:16px; border-bottom:1px solid #f0f0f0; vertical-align:middle; font-size:14px; }
+    tbody tr:last-child td { border-bottom:none; }
+    thead th:nth-child(5), tbody td:nth-child(5) { width:110px; min-width:110px; white-space:nowrap; }
+    .poster { width:72px; height:108px; object-fit:cover; border-radius:14px; display:block; box-shadow:0 4px 12px rgba(0,0,0,.08); background:#eee; }
+    .film-title { font-size:18px; font-weight:600; margin-bottom:4px; }
+    .film-sub { color:var(--muted); font-size:13px; }
+    .pill { display:inline-flex; align-items:center; justify-content:center; min-width:48px; padding:8px 12px; border-radius:999px; font-weight:600; font-size:14px; }
+    .pill-dark { background:#18181b; color:white; }
+    .pill-light { background:#f4f4f5; color:#3f3f46; }
+    .pill-outline { background:white; color:#3f3f46; border:1px solid var(--line); }
+    .notes-center { text-align:center; }
+    .empty { padding:28px 16px; text-align:center; color:var(--muted); font-size:14px; }
+    @media (max-width:1200px) { .stats { grid-template-columns:repeat(3,minmax(120px,1fr)); } .ranking-grid { grid-template-columns:1fr; } }
+    @media (max-width:960px) { .table-wrap { overflow-x:auto; } table { min-width:1340px; } .country-row, .film-rank-row { grid-template-columns:1fr; gap:6px; } .count { text-align:left; } }
+    @media (max-width:640px) { .stats { grid-template-columns:1fr 1fr; } h1 { font-size:30px; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="nav">
+      <a href="films_vus_classements.html" class="active">Films vus</a>
+      <a href="idees_films_final.html">Idées de films</a>
+    </nav>
+
+    <div class="topbar">
+      <div>
+        <div class="eyebrow">Journal de visionnage</div>
+        <h1>Films vus en 2026</h1>
+        <div class="subtitle">Une interface sobre pour suivre les films vus, les notes, les pays et quelques statistiques essentielles.</div>
+      </div>
+
+      <div class="stats">
+        <div class="stat-card"><div class="stat-label">Films</div><div class="stat-value" id="stat-films">0</div></div>
+        <div class="stat-card"><div class="stat-label">Heures vues</div><div class="stat-value" id="stat-hours">0</div></div>
+        <div class="stat-card"><div class="stat-label">TMDb moyen</div><div class="stat-value" id="stat-tmdb">0</div></div>
+        <div class="stat-card"><div class="stat-label">Joachim moyen</div><div class="stat-value" id="stat-joachim">0</div></div>
+        <div class="stat-card"><div class="stat-label">Amanda moyen</div><div class="stat-value" id="stat-amanda">0</div></div>
+        <div class="stat-card"><div class="stat-label">Pays différents</div><div class="stat-value" id="stat-countries">0</div></div>
+      </div>
+    </div>
+
+    <div class="ranking-toolbar">
+      <div class="toolbar-left">
+        <button class="button" id="toggleCountriesBtn">🌍 Voir classement des pays</button>
+        <button class="button" id="toggleFilmsBtn">🎬 Voir classement des films</button>
+      </div>
+    </div>
+
+    <div class="ranking-grid">
+      <div class="ranking-card ranking-panel" id="countriesPanel">
+        <div class="ranking-title">Top 10 pays les plus regardés</div>
+        <div class="top-list" id="topCountries"></div>
+      </div>
+
+      <div class="ranking-card ranking-panel" id="filmsPanel">
+        <div class="ranking-title">Top 10 films les mieux notés</div>
+        <div class="top-list" id="topFilms"></div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <div class="status" id="status">Chargement des films…</div>
+        <select id="sortSelect" class="button">
+          <option value="date_desc">Trier par date</option>
+          <option value="rating_desc">Trier par note moyenne</option>
+        </select>
+      </div>
+      <button class="button" id="refreshBtn">Rafraîchir</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Affiche</th>
+            <th>Film</th>
+            <th>Réalisateur</th>
+            <th>Année</th>
+            <th>Durée</th>
+            <th>Genre</th>
+            <th>Pays</th>
+            <th style="text-align:center;">TMDb</th>
+            <th style="text-align:center;">Joachim</th>
+            <th style="text-align:center;">Amanda</th>
+            <th>Date vue</th>
+          </tr>
+        </thead>
+        <tbody id="filmsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycby0FExuCRZz--EYaemctMCsUnxB13zXlnL6zuZwmrcnJ9-nzWzhgnW4_Pqdl-D_WH4taA/exec?sheet=Films";
+    const filmsBody = document.getElementById("filmsBody");
+    const statusEl = document.getElementById("status");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const sortSelect = document.getElementById("sortSelect");
+    const topCountriesEl = document.getElementById("topCountries");
+    const topFilmsEl = document.getElementById("topFilms");
+    const countriesPanel = document.getElementById("countriesPanel");
+    const filmsPanel = document.getElementById("filmsPanel");
+    const toggleCountriesBtn = document.getElementById("toggleCountriesBtn");
+    const toggleFilmsBtn = document.getElementById("toggleFilmsBtn");
+
+    const countryNamesFr = {
+      "United States of America": "États-Unis",
+      "United Kingdom": "Royaume-Uni",
+      "South Korea": "Corée du Sud",
+      "North Korea": "Corée du Nord",
+      "Germany": "Allemagne",
+      "Spain": "Espagne",
+      "Italy": "Italie",
+      "France": "France",
+      "Belgium": "Belgique",
+      "Portugal": "Portugal",
+      "Finland": "Finlande",
+      "South Africa": "Afrique du Sud",
+      "Japan": "Japon",
+      "China": "Chine",
+      "Canada": "Canada",
+      "Mexico": "Mexique",
+      "Brazil": "Brésil",
+      "Argentina": "Argentine",
+      "Sweden": "Suède",
+      "Norway": "Norvège",
+      "Denmark": "Danemark",
+      "Netherlands": "Pays-Bas",
+      "Switzerland": "Suisse",
+      "Austria": "Autriche",
+      "Ireland": "Irlande",
+      "Poland": "Pologne",
+      "Czech Republic": "Tchéquie",
+      "Hungary": "Hongrie",
+      "Romania": "Roumanie",
+      "Turkey": "Turquie",
+      "India": "Inde",
+      "Iran": "Iran",
+      "Israel": "Israël",
+      "Australia": "Australie",
+      "New Zealand": "Nouvelle-Zélande",
+      "Russia": "Russie",
+      "Ukraine": "Ukraine",
+      "Greece": "Grèce"
+    };
+
+    const countryFlags = {
+      "United States of America": "🇺🇸",
+      "United Kingdom": "🇬🇧",
+      "South Korea": "🇰🇷",
+      "North Korea": "🇰🇵",
+      "Germany": "🇩🇪",
+      "Spain": "🇪🇸",
+      "Italy": "🇮🇹",
+      "France": "🇫🇷",
+      "Belgium": "🇧🇪",
+      "Portugal": "🇵🇹",
+      "Finland": "🇫🇮",
+      "South Africa": "🇿🇦",
+      "Japan": "🇯🇵",
+      "China": "🇨🇳",
+      "Canada": "🇨🇦",
+      "Mexico": "🇲🇽",
+      "Brazil": "🇧🇷",
+      "Argentina": "🇦🇷",
+      "Sweden": "🇸🇪",
+      "Norway": "🇳🇴",
+      "Denmark": "🇩🇰",
+      "Netherlands": "🇳🇱",
+      "Switzerland": "🇨🇭",
+      "Austria": "🇦🇹",
+      "Ireland": "🇮🇪",
+      "Poland": "🇵🇱",
+      "Czech Republic": "🇨🇿",
+      "Hungary": "🇭🇺",
+      "Romania": "🇷🇴",
+      "Turkey": "🇹🇷",
+      "India": "🇮🇳",
+      "Iran": "🇮🇷",
+      "Israel": "🇮🇱",
+      "Australia": "🇦🇺",
+      "New Zealand": "🇳🇿",
+      "Russia": "🇷🇺",
+      "Ukraine": "🇺🇦",
+      "Greece": "🇬🇷"
+    };
+
+    function average(list, key) {
+      const values = list.map(item => Number(normalizeNumber(item[key]))).filter(value => !Number.isNaN(value) && value > 0);
+      if (!values.length) return "0";
+      return (values.reduce((a, b) => a + b, 0) / values.length).toFixed(1);
+    }
+
+    function normalizeNumber(value) {
+      if (value === null || value === undefined || value === "") return "";
+      if (typeof value === "number") return value;
+      const cleaned = String(value).replace(",", ".").replace(" min", "").trim();
+      const num = Number(cleaned);
+      return Number.isNaN(num) ? value : num;
+    }
+
+    function formatRuntime(value) {
+      if (value === null || value === undefined || value === "") return "";
+      const cleaned = normalizeNumber(value);
+      return typeof cleaned === "number" ? cleaned + " min" : String(value);
+    }
+
+    function formatDate(value) {
+      if (!value) return "";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return value;
+      return date.toLocaleDateString("fr-FR");
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
+    }
+
+    function averageRating(film) {
+      const values = [film.joachimRating, film.amandaRating].map(value => Number(normalizeNumber(value))).filter(value => !Number.isNaN(value) && value > 0);
+      if (!values.length) return -1;
+      return values.reduce((a, b) => a + b, 0) / values.length;
+    }
+
+    function countDistinctCountries(films) {
+      const countries = new Set();
+      films.forEach(film => {
+        String(film.country || "").split(",").map(part => part.trim()).filter(Boolean).forEach(country => countries.add(country));
+      });
+      return countries.size;
+    }
+
+    function getCountryCounts(films) {
+      const counts = {};
+      films.forEach(film => {
+        String(film.country || "")
+          .split(",")
+          .map(part => part.trim())
+          .filter(Boolean)
+          .forEach(country => {
+            counts[country] = (counts[country] || 0) + 1;
+          });
+      });
+      return counts;
+    }
+
+    function countryLabel(name) {
+      return countryNamesFr[name] || name;
+    }
+
+    function countryFlag(name) {
+      return countryFlags[name] || "🌍";
+    }
+
+    function renderTopCountries(films) {
+      const counts = getCountryCounts(films);
+      const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      topCountriesEl.innerHTML = "";
+
+      if (!entries.length) {
+        topCountriesEl.innerHTML = '<div class="empty">Aucune donnée pays.</div>';
+        return;
+      }
+
+      const maxCount = entries[0][1];
+
+      entries.forEach(([country, count]) => {
+        const width = Math.max(8, (count / maxCount) * 100);
+        const row = document.createElement("div");
+        row.className = "country-row";
+        row.innerHTML = `
+          <div class="country-name">${escapeHtml(countryFlag(country) + " " + countryLabel(country))}</div>
+          <div class="bar-wrap"><div class="bar" style="width:${width}%"></div></div>
+          <div class="count">${count}</div>
+        `;
+        topCountriesEl.appendChild(row);
+      });
+    }
+
+    function renderTopFilms(films) {
+      const ranked = films
+        .map(film => ({
+          ...film,
+          avg: averageRating(film)
+        }))
+        .filter(film => film.avg >= 0)
+        .sort((a, b) => b.avg - a.avg || new Date(b.watchedOn || 0) - new Date(a.watchedOn || 0))
+        .slice(0, 10);
+
+      topFilmsEl.innerHTML = "";
+
+      if (!ranked.length) {
+        topFilmsEl.innerHTML = '<div class="empty">Aucune note disponible.</div>';
+        return;
+      }
+
+      const maxAvg = ranked[0].avg || 1;
+
+      ranked.forEach((film, index) => {
+        const width = Math.max(8, (film.avg / maxAvg) * 100);
+        const row = document.createElement("div");
+        row.className = "film-rank-row";
+        row.innerHTML = `
+          <div class="film-rank-name">${escapeHtml((index + 1) + ". " + film.title)}</div>
+          <div class="bar-wrap"><div class="bar" style="width:${width}%"></div></div>
+          <div class="count">${film.avg.toFixed(2)}</div>
+        `;
+        topFilmsEl.appendChild(row);
+      });
+    }
+
+    function renderStats(films) {
+      const totalFilms = films.length;
+      const totalMinutes = films.reduce((sum, film) => {
+        const runtime = normalizeNumber(film.runtime);
+        return sum + (typeof runtime === "number" ? runtime : 0);
+      }, 0);
+
+      document.getElementById("stat-films").textContent = totalFilms;
+      document.getElementById("stat-hours").textContent = (totalMinutes / 60).toFixed(1);
+      document.getElementById("stat-tmdb").textContent = average(films, "tmdb");
+      document.getElementById("stat-joachim").textContent = average(films, "joachimRating");
+      document.getElementById("stat-amanda").textContent = average(films, "amandaRating");
+      document.getElementById("stat-countries").textContent = countDistinctCountries(films);
+      renderTopCountries(films);
+      renderTopFilms(films);
+    }
+
+    function renderFilms(films) {
+      filmsBody.innerHTML = "";
+      if (!films.length) {
+        filmsBody.innerHTML = '<tr><td colspan="11" class="empty">Aucun film à afficher.</td></tr>';
+        return;
+      }
+
+      const sortMode = sortSelect.value;
+      const sorted = [...films].sort((a, b) => {
+        if (sortMode === "rating_desc") {
+          const avgA = averageRating(a);
+          const avgB = averageRating(b);
+          if (avgB !== avgA) return avgB - avgA;
+        }
+        return new Date(b.watchedOn || 0) - new Date(a.watchedOn || 0);
+      });
+
+      for (const film of sorted) {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td><img class="poster" src="${escapeHtml(film.poster || "")}" alt="${escapeHtml(film.title || "")}" onerror="this.style.display='none'"></td>
+          <td><div class="film-title">${escapeHtml(film.title || "")}</div><div class="film-sub">${film.id ? "ID " + escapeHtml(String(film.id)) : ""}</div></td>
+          <td>${escapeHtml(film.director || "")}</td>
+          <td>${escapeHtml(film.year || "")}</td>
+          <td>${escapeHtml(formatRuntime(film.runtime))}</td>
+          <td>${escapeHtml(film.genre || "")}</td>
+          <td>${escapeHtml(countryLabel(film.country || ""))}</td>
+          <td class="notes-center"><span class="pill pill-light">${escapeHtml(String(normalizeNumber(film.tmdb) || ""))}</span></td>
+          <td class="notes-center"><span class="pill pill-dark">${escapeHtml(String(normalizeNumber(film.joachimRating) || ""))}</span></td>
+          <td class="notes-center"><span class="pill pill-outline">${escapeHtml(String(normalizeNumber(film.amandaRating) || ""))}</span></td>
+          <td>${escapeHtml(formatDate(film.watchedOn))}</td>
+        `;
+        filmsBody.appendChild(row);
+      }
+    }
+
+    async function loadFilms() {
+      statusEl.textContent = "Chargement des films…";
+      try {
+        const response = await fetch(API_URL, { cache: "no-store" });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        const films = await response.json();
+        renderStats(films);
+        renderFilms(films);
+        statusEl.textContent = films.length + " film(s) chargé(s) depuis Google Sheets";
+      } catch (error) {
+        console.error(error);
+        renderStats([]);
+        renderFilms([]);
+        statusEl.textContent = "Impossible de charger les films depuis Google Sheets.";
+      }
+    }
+
+    function togglePanel(panel, button, openText, closeText) {
+      const isOpen = panel.classList.toggle("open");
+      button.textContent = isOpen ? closeText : openText;
+    }
+
+    toggleCountriesBtn.addEventListener("click", () => {
+      togglePanel(countriesPanel, toggleCountriesBtn, "🌍 Voir classement des pays", "🌍 Masquer classement des pays");
+    });
+
+    toggleFilmsBtn.addEventListener("click", () => {
+      togglePanel(filmsPanel, toggleFilmsBtn, "🎬 Voir classement des films", "🎬 Masquer classement des films");
+    });
+
+    refreshBtn.addEventListener("click", loadFilms);
+    sortSelect.addEventListener("change", loadFilms);
+    loadFilms();
+  </script>
+</body>
+</html>
